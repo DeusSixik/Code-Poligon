@@ -3,6 +3,7 @@ using CodePoligon.networking.packets;
 using CodePoligon.serializers.byteBuffers;
 using Steamworks;
 using Steamworks.Data;
+using Unigine;
 
 namespace CodePoligon.networking;
 
@@ -32,7 +33,7 @@ public class GameServer : DedicatedServer
     {
         try
         {
-            Console.WriteLine($"[Server] Listening on port {Port}");
+            Log.MessageLine($"[Server]: Listening on port {Port}");
 
             IsRunning = true;
 

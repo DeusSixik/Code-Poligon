@@ -13,4 +13,10 @@
       <PackageReference Include="Facepunch.Steamworks.Dlls" Version="2.3.2" />
     </ItemGroup>
 
+    <ItemGroup>
+      <Reference Include="UnigineSharp_x64d">
+        <HintPath>..\libs\UnigineSharp_x64d.dll</HintPath>
+      </Reference>
+    </ItemGroup>
+
 </Project>

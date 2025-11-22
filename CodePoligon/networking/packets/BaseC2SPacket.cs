@@ -1,4 +1,5 @@
 ﻿using CodePoligon.serializers.byteBuffers;
+using Unigine;
 
 namespace CodePoligon.networking.packets;
 
@@ -21,7 +22,7 @@ public abstract class BaseC2SPacket : BaseNetworkPacket
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"[Client] Error: {ex}");
+            Log.ErrorLine($"[Client]: {ex}");
         }
     }
 }

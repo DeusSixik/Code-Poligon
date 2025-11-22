@@ -2,6 +2,8 @@
 using CodePoligon.serializers.byteBuffers;
 using Steamworks;
 using Steamworks.Data;
+using Unigine;
+using Console = System.Console;
 
 namespace CodePoligon.networking;
 
@@ -32,7 +34,7 @@ public class GameClient : AbstractClient
 
             ConnectionManager = SteamNetworkingSockets.ConnectNormal<ClientConnectionManager>(NetAddress.From(host, port));
             ConnectionManager.Client = this;
-            Console.WriteLine($"[Client] Connected to server {host}:{port}");
+            Log.MessageLine($"[Client] Connected to server {host}:{port}");
             task.SetResult(ConnectionManager.Connected);
         });
         return task.Task;
@@ -61,7 +63,7 @@ public class GameClient : AbstractClient
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[Client] Error: {ex}");
+                Log.ErrorLine($"[Client]: {ex}");
             }
         }
 
@@ -88,14 +90,14 @@ public class GameClient : AbstractClient
         public override void OnConnected(ConnectionInfo info)
         {
             base.OnConnected(info);
-            Console.WriteLine($"[Client] Connected to server! {info.Identity.SteamId}");
+            Log.MessageLine($"[Client] Connected to server! {info.Identity.SteamId}");
             Client.Client = new SteamLocalConnectionClient(Connection);
         }
 
         public override void OnDisconnected(ConnectionInfo info)
         {
             base.OnDisconnected(info);
-            Console.WriteLine($"[Client] Disconnected: {info.State}");
+            Log.MessageLine($"[Client] Disconnected: {info.State}");
             Client.Client = null;
         }
 

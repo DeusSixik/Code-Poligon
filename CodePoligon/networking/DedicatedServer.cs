@@ -1,5 +1,6 @@
 ﻿using CodePoligon.networking.connection;
 using CodePoligon.serializers.byteBuffers;
+using Unigine;
 
 namespace CodePoligon.networking;
 
@@ -41,7 +42,7 @@ public abstract class DedicatedServer : IDisposable
 
     public virtual void OnServerError(ErrorsType type, Exception error)
     {
-        Console.WriteLine("Server error: " + error.Message);
+        Log.ErrorLine("[Server]: " + error.Message);
     }
 
     public virtual bool OnConnecting(IConnectionClient client)

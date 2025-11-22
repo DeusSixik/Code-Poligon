@@ -1,5 +1,6 @@
 ﻿using System.Runtime.CompilerServices;
 using CodePoligon.serializers.byteBuffers;
+using Unigine;
 
 namespace CodePoligon.networking.packets;
 
@@ -43,7 +44,7 @@ public static class PacketRegistry
 
             registry[id] = factory;
             Ids[type] = id;
-            Console.WriteLine($"[Register]: New network packet with ID {id}");
+            Log.MessageLine($"[Register]: New network packet with ID {id}");
         }
     }
 

@@ -1,5 +1,6 @@
 ﻿using CodePoligon.serializers.byteBuffers;
 using Steamworks.Data;
+using Unigine;
 
 namespace CodePoligon.networking.connection;
 
@@ -25,7 +26,7 @@ public class SteamConnectionClient : IConnectionClient
     public virtual void CloseConnection(string message = "")
     {
         _connection.Close(debugString: message);
-        Console.WriteLine(message);
+        Log.WarningLine(message);
     }
     
 
