@@ -14,13 +14,12 @@
     </ItemGroup>
 
     <ItemGroup>
+      <Reference Include="CodePoligon">
+        <HintPath>C:\Users\Sixik\Documents\UNIGINE Projects\EndlessCycle\data\libs\CodePoligon.dll</HintPath>
+      </Reference>
       <Reference Include="UnigineSharp_x64d">
         <HintPath>..\libs\UnigineSharp_x64d.dll</HintPath>
       </Reference>
-    </ItemGroup>
-
-    <ItemGroup>
-      <Folder Include="networking\rework\" />
     </ItemGroup>
 
 </Project>

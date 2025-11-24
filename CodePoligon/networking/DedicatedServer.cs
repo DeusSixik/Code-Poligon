@@ -7,6 +7,9 @@ namespace CodePoligon.networking;
 
 public abstract class DedicatedServer : IDisposable
 {
+    public readonly EventInvoker<DedicatedServer> ServerStartedEvent = new();
+    public readonly EventInvoker<DedicatedServer> ServerStoppedEvent = new();
+    
     public static DedicatedServer? Instance { get; private set; }
 
     public volatile bool IsRunning;

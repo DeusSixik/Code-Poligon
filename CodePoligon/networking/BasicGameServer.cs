@@ -44,6 +44,7 @@ public class BasicGameServer : DedicatedServer
         try
         {
             Log.MessageLine($"[Server]: Listening on port {Port}");
+            ServerStartedEvent.Run(this);
             while (!token.IsCancellationRequested)
             {
                 SocketManager?.Receive();
@@ -105,6 +106,8 @@ public class BasicGameServer : DedicatedServer
         {
             SocketManager = null;
         }
+        
+        ServerStoppedEvent.Run(this);
     }
 
     public override void OnMessageReceive(IConnectionClient? player, IByteBuffer buffer)

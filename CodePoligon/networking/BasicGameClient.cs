@@ -8,6 +8,10 @@ namespace CodePoligon.networking;
 
 public class BasicGameClient : AbstractClient
 {
+    
+    public readonly EventInvoker<ConnectionInfo> ConnectEvent =  new();
+    public readonly EventInvoker<ConnectionInfo> DisconnectEvent = new();
+    
     public ClientConnectionManager? ConnectionManager { get; protected set; }
 
     // TCS для ожидания результата Connect()
@@ -103,8 +107,8 @@ public class BasicGameClient : AbstractClient
 
             Log.MessageLine($"[Client] Connected to server! {info.Identity.SteamId}");
             Client.Client = new SteamLocalConnectionClient(Connection);
-
             Client._connectTcs?.TrySetResult(true);
+            Client.ConnectEvent.Run(info);
         }
 
         public override void OnDisconnected(ConnectionInfo info)
@@ -118,6 +122,7 @@ public class BasicGameClient : AbstractClient
 
             // Если Connect ещё ждет результат — сообщаем, что не получилось
             Client._connectTcs?.TrySetResult(false);
+            Client.DisconnectEvent.Run(info);
         }
 
         public override void OnMessage(IntPtr data, int size, long messageNum, long recvTime, int channel)
