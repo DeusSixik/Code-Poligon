@@ -1,4 +1,5 @@
-﻿using CodePoligon.networking.connection;
+﻿using System.Collections.Concurrent;
+using CodePoligon.networking.connection;
 using CodePoligon.serializers.byteBuffers;
 using Unigine;
 
@@ -8,25 +9,28 @@ public abstract class DedicatedServer : IDisposable
 {
     public static DedicatedServer? Instance { get; private set; }
 
-    public volatile bool IsRunning = false;
+    public volatile bool IsRunning;
     public ushort Port { get; protected set; }
-    public Thread ServerThread { get; protected set; }
+    public Thread? ServerThread { get; protected set; }
 
-    protected List<IConnectionClient> ConnectionClients = new List<IConnectionClient>();
-    
-    public DedicatedServer(ushort port) : this(port, Thread.CurrentThread)
+    // Потокобезопасная коллекция игроков
+    protected readonly ConcurrentDictionary<ulong, IConnectionClient> ConnectionClients = new();
+
+    protected CancellationTokenSource? CancellationSource { get; private set; }
+
+    protected DedicatedServer(ushort port) : this(port, Thread.CurrentThread)
     {
     }
 
-    public DedicatedServer(ushort port, Thread serverThread)
+    protected DedicatedServer(ushort port, Thread serverThread)
     {
-        this.Port = port;
+        Port = port;
         ServerThread = serverThread;
     }
 
     public abstract void StartServer();
-    
-    protected abstract void ServerLoop();
+
+    protected abstract void ServerLoop(CancellationToken token);
 
     public abstract void StopServer();
 
@@ -34,15 +38,20 @@ public abstract class DedicatedServer : IDisposable
     {
     }
 
-    public virtual void Dispose() => StopServer();
+    public virtual void Dispose()
+    {
+        StopServer();
+        CancellationSource?.Dispose();
+        GC.SuppressFinalize(this);
+    }
 
-    public void SetInstance() => Instance = this;
+    protected void SetInstance() => Instance = this;
 
-    public static void NullInstance() => Instance = null;
+    protected static void NullInstance() => Instance = null;
 
     public virtual void OnServerError(ErrorsType type, Exception error)
     {
-        Log.ErrorLine("[Server]: " + error.Message);
+        Log.ErrorLine($"[Server][{type}] {error}");
     }
 
     public virtual bool OnConnecting(IConnectionClient client)
@@ -60,45 +69,56 @@ public abstract class DedicatedServer : IDisposable
 
     public virtual void OnMessageReceive(IConnectionClient? sender, IByteBuffer buffer)
     {
-        
     }
 
-    public virtual List<IConnectionClient> GetPlayers() => ConnectionClients;
-    
-    public virtual void AddPlayer(IConnectionClient client) => ConnectionClients.Add(client);
-    
-    public virtual bool RemovePlayer(IConnectionClient client) => ConnectionClients.Remove(client);
-    
+    public virtual IReadOnlyCollection<IConnectionClient> GetPlayers() => ConnectionClients.Values.ToList();
+
+    public virtual void AddPlayer(IConnectionClient client)
+        => ConnectionClients[client.Id] = client;
+
+    public virtual bool RemovePlayer(IConnectionClient client)
+        => ConnectionClients.TryRemove(client.Id, out _);
+
     public virtual IConnectionClient? RemovePlayer(ulong playerId)
     {
-        for (var i = 0; i < ConnectionClients.Count; i++)
-        {
-            if (ConnectionClients[i].Id != playerId) continue;
-            
-            IConnectionClient client = ConnectionClients[i];
-            ConnectionClients.RemoveAt(i);
-            return client;
-        }
-
-        return null;
+        ConnectionClients.TryRemove(playerId, out var client);
+        return client;
     }
 
     public virtual IConnectionClient? GetPlayer(ulong playerId)
     {
-        foreach (var client in ConnectionClients)
-        {
-            if (client.Id == playerId) return client;
-        }
-
-        return null;
+        ConnectionClients.TryGetValue(playerId, out var client);
+        return client;
     }
 
     public virtual void CloseConnection(IConnectionClient client, string debugMessage = "")
     {
-        client.CloseConnection(debugMessage);
-        RemovePlayer(client);
+        try
+        {
+            client.CloseConnection(debugMessage);
+        }
+        finally
+        {
+            RemovePlayer(client);
+        }
     }
-    
+
+    protected void InitLoopAndThread(string threadName)
+    {
+        if (IsRunning)
+            throw new InvalidOperationException("Server already running");
+
+        CancellationSource = new CancellationTokenSource();
+        IsRunning = true;
+
+        ServerThread = new Thread(() => ServerLoop(CancellationSource.Token))
+        {
+            Name = threadName,
+            IsBackground = true
+        };
+        ServerThread.Start();
+    }
+
     public enum ErrorsType
     {
         OnLoop,

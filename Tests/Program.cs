@@ -8,7 +8,7 @@ namespace Tests;
 class Program
 {
     static DedicatedServer? server;
-    static GameClient? client;
+    static BasicGameClient? client;
 
     static void Main(string[] args)
     {
@@ -23,13 +23,13 @@ class Program
             // Для локального теста лучше использовать разные AppId или хотя бы steam_appid.txt
             SteamClient.Init(480); // Spacewar
             
-            server = new GameServer(21893);
+            server = new BasicGameServer(21893);
             server.StartServer();
 
             Console.WriteLine("Server started, starting client in 1 sec...");
             Thread.Sleep(1000);
 
-            client = new GameClient();
+            client = new BasicGameClient();
             client.StartClient();
             client.Connect("127.0.0.1", 21893);
             
