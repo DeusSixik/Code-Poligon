@@ -1,6 +1,7 @@
 ﻿using System.Collections.Concurrent;
 using CodePoligon.networking.connection;
 using CodePoligon.serializers.byteBuffers;
+using Steamworks;
 using Unigine;
 
 namespace CodePoligon.networking;
@@ -70,7 +71,7 @@ public abstract class DedicatedServer : IDisposable
     {
     }
 
-    public virtual void OnMessageReceive(IConnectionClient? sender, IByteBuffer buffer)
+    public virtual void OnMessageReceive(IConnectionClient? sender, IByteBuffer buffer, SteamId steamId)
     {
     }
 

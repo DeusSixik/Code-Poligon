@@ -12,8 +12,9 @@ class Program
 
     static void Main(string[] args)
     {
-        PacketTests.Init();
-        ServerTest();
+        // PacketTests.Init();
+        // ServerTest();
+        TestSteamServer.Init();
     }
 
     static void ServerTest()

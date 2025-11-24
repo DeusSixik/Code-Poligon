@@ -10,6 +10,8 @@ public class BasicGameClient : AbstractClient
 {
     
     public readonly EventInvoker<ConnectionInfo> ConnectEvent =  new();
+    public readonly EventInvoker<ConnectionInfo> ConnectingEvent = new();
+    public readonly EventInvoker<ConnectionInfo> ConnectingChangeEvent = new();
     public readonly EventInvoker<ConnectionInfo> DisconnectEvent = new();
     
     public ClientConnectionManager? ConnectionManager { get; protected set; }
@@ -101,11 +103,24 @@ public class BasicGameClient : AbstractClient
     {
         public BasicGameClient Client { get; set; } = null!;
 
+        public override void OnConnectionChanged(ConnectionInfo info)
+        {
+            base.OnConnectionChanged(info);
+            Client.ConnectingChangeEvent.Run(info);
+        }
+
+        public override void OnConnecting(ConnectionInfo info)
+        {
+            base.OnConnecting(info);
+            Log.MessageLine($"[Client] Connecting to server...");
+            Client.ConnectingEvent.Run(info);
+        }
+
         public override void OnConnected(ConnectionInfo info)
         {
             base.OnConnected(info);
 
-            Log.MessageLine($"[Client] Connected to server! {info.Identity.SteamId}");
+            Log.MessageLine($"[Client] Connected to server!");
             Client.Client = new SteamLocalConnectionClient(Connection);
             Client._connectTcs?.TrySetResult(true);
             Client.ConnectEvent.Run(info);

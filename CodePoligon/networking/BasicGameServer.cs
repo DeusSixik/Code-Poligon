@@ -9,6 +9,10 @@ namespace CodePoligon.networking;
 
 public class BasicGameServer : DedicatedServer
 {
+    public readonly EventInvoker<Connection, ConnectionInfo, SteamConnectionClient> PlayerConnectingEvent = new();
+    public readonly EventInvoker<Connection, ConnectionInfo, SteamConnectionClient> PlayerConnectedEvent = new();
+    public readonly EventInvoker<Connection, ConnectionInfo, SteamConnectionClient> PlayerDisconnectedEvent = new();
+
     public ServerSocketManager? SocketManager { get; protected set; }
 
     public BasicGameServer(ushort port) : base(port)
@@ -26,7 +30,7 @@ public class BasicGameServer : DedicatedServer
         {
             SocketManager = SteamNetworkingSockets.CreateNormalSocket<ServerSocketManager>(NetAddress.AnyIp(Port));
             SocketManager.Server = this;
-
+            
             InitLoopAndThread("Server Thread");
 
             Log.MessageLine($"[Server] Started on port {Port}");
@@ -106,11 +110,11 @@ public class BasicGameServer : DedicatedServer
         {
             SocketManager = null;
         }
-        
+
         ServerStoppedEvent.Run(this);
     }
 
-    public override void OnMessageReceive(IConnectionClient? player, IByteBuffer buffer)
+    public override void OnMessageReceive(IConnectionClient? player, IByteBuffer buffer, SteamId steamId)
     {
         if (player == null)
             return;
@@ -128,6 +132,9 @@ public class BasicGameServer : DedicatedServer
             return;
         }
 
+        if (player.GetClientData()[0] is SteamId id && id.Value != steamId.Value)
+            player.GetClientData()[0] = steamId;
+        
         try
         {
             packet.Deserialize(buffer);
@@ -142,38 +149,42 @@ public class BasicGameServer : DedicatedServer
 
     public class ServerSocketManager : SocketManager
     {
-        public DedicatedServer Server { get; set; } = null!;
+        public BasicGameServer Server { get; set; } = null!;
 
         public override void OnConnecting(Connection connection, ConnectionInfo info)
         {
-            var tempClient = new SteamConnectionClient(connection, Server);
+            base.OnConnecting(connection, info);
+            var tempClient = new SteamConnectionClient(connection, info, Server);
+            Server.PlayerConnectingEvent.Run(connection, info, tempClient);
             if (Server.OnConnecting(tempClient))
                 connection.Accept();
-            else
-                tempClient.CloseConnection("[Server] Connection rejected.");
+            else tempClient.CloseConnection("[Server] Connection rejected.");
         }
 
         public override void OnConnected(Connection connection, ConnectionInfo info)
         {
             base.OnConnected(connection, info);
-
-            SteamConnectionClient player = new SteamConnectionClient(connection, Server);
+            SteamConnectionClient player = new SteamConnectionClient(connection, info, Server);
             Server.AddPlayer(player);
             Server.OnConnected(player);
+            Server.PlayerConnectedEvent.Run(connection, info, player);
         }
 
         public override void OnDisconnected(Connection connection, ConnectionInfo info)
         {
             base.OnDisconnected(connection, info);
-
             IConnectionClient? player = Server.RemovePlayer(connection.Id);
             if (player != null)
+            {
                 Server.OnDisconnected(player);
+                Server.PlayerDisconnectedEvent.Run(connection, info, (SteamConnectionClient)player);
+            }
         }
 
         public override void OnMessage(Connection connection, NetIdentity identity, IntPtr data, int size,
             long messageNum, long recvTime, int channel)
         {
+            base.OnMessage(connection, identity, data, size, messageNum, recvTime, channel);
             unsafe
             {
                 IConnectionClient? player = Server.GetPlayer(connection.Id);
@@ -182,10 +193,10 @@ public class BasicGameServer : DedicatedServer
 
                 DynamicByteBuffer buffer = ByteBufferPools.Concurrent.Rent();
                 buffer.WriteBytes(new ReadOnlySpan<byte>(data.ToPointer(), size));
-
+                
                 try
                 {
-                    Server.OnMessageReceive(player, buffer);
+                    Server.OnMessageReceive(player, buffer, identity.SteamId);
                 }
                 finally
                 {

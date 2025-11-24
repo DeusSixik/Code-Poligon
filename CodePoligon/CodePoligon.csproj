@@ -14,11 +14,8 @@
     </ItemGroup>
 
     <ItemGroup>
-      <Reference Include="CodePoligon">
-        <HintPath>C:\Users\Sixik\Documents\UNIGINE Projects\EndlessCycle\data\libs\CodePoligon.dll</HintPath>
-      </Reference>
-      <Reference Include="UnigineSharp_x64d">
-        <HintPath>..\libs\UnigineSharp_x64d.dll</HintPath>
+      <Reference Include="UnigineSharp_x64">
+        <HintPath>..\libs\UnigineSharp_x64.dll</HintPath>
       </Reference>
     </ItemGroup>
 
